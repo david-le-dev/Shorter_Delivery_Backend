@@ -1,0 +1,9 @@
+bin/
+obj/
+.env
+.gitignore
+*.md
+*.sln
+*.http
+Document.txt
+Properties/launchSettings.json

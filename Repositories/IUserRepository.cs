@@ -1,0 +1,11 @@
+using ShorterDelivery.Api.Models;
+
+namespace ShorterDelivery.Api.Repositories;
+
+public interface IUserRepository
+{
+    Task<User?> GetByEmailAsync(string email);
+    Task<User?> GetByIdAsync(string id);
+    Task CreateAsync (User user);
+    Task UpdateAsync(User user);
+}

@@ -1,0 +1,228 @@
+ShorterDelivery.Api/
+│
+├── Controllers/
+│   ├── AuthController.cs
+│   ├── PackagesController.cs
+│   ├── RouteController.cs
+│   ├── MapController.cs
+│
+├── Services/
+│   ├── Interfaces/
+│   │   ├── IAuthService.cs
+│   │   ├── IPackageService.cs
+│   │   ├── IRouteService.cs
+│   │   ├── IMapService.cs
+│   │
+│   ├── AuthService.cs
+│   ├── PackageService.cs
+│   ├── RouteService.cs
+│   ├── MapService.cs   
+│
+├── Integrations/ 
+│   ├── GoogleMaps/
+│   │   ├── GoogleMapsClient.cs
+│   │   ├── GeocodingService.cs
+│   │   ├── DirectionsService.cs
+│   │   ├── RouteOptimizationService.cs
+│
+├── Models/
+│   ├── User.cs
+│   ├── Package.cs
+│   ├── GeoLocation.cs
+│
+├── DTOs/
+│   ├── Route/
+│   │   ├── OptimizeRouteRequestDto.cs
+│   │   ├── RouteResponseDto.cs
+│
+├── Repositories/
+│   ├── UserRepository.cs
+│   ├── PackageRepository.cs
+│
+├── Helpers/
+│   ├── PasswordHelper.cs
+│   ├── JwtHelper.cs
+│
+├── Data/
+│   ├── MongoDbContext.cs
+│
+├── appsettings.json
+└── Program.cs
+
+
+Backend Features – Shorter Delivery (Manager & Courier)
+1) Authentication & Authorization (Bảo mật đăng nhập)
+
+Backend cung cấp hệ thống đăng ký/đăng nhập cho 2 vai trò: Manager và Courier.
+
+Password policy (validate ở backend):
+
+Tối thiểu 8 ký tự
+
+Có ít nhất 1 chữ thường, 1 chữ in hoa, 1 ký tự đặc biệt
+
+Hash mật khẩu trước khi lưu database (không bao giờ lưu plain text).
+
+Sau khi login thành công, backend trả về JWT token (hoặc cơ chế token tương đương) để:
+
+Xác thực người dùng ở các API phía sau
+
+Phân quyền theo role:
+
+Manager: quản lý package, xem trạng thái giao hàng
+
+Courier: lấy danh sách package của khu vực + cập nhật trạng thái
+
+2) User Management (Quản lý tài khoản)
+
+Backend quản lý thông tin người dùng:
+
+Register: tạo tài khoản mới (Manager/Courier)
+
+Login: xác thực và cấp token
+
+Profile: lấy thông tin tài khoản (name/email/role/area…)
+
+(Optional) Đổi mật khẩu / quên mật khẩu (nếu scope cho phép)
+
+Mục tiêu: đảm bảo mỗi request quan trọng đều có “ai đang gọi” và “có quyền không”.
+
+3) Package Management (Quản lý gói hàng)
+
+Backend là trung tâm lưu trữ và quản lý package (gói hàng):
+
+Manager có thể:
+
+Tạo package (name, phone, address, description/delivery note…)
+
+Sửa package
+
+Xóa package
+
+Xem danh sách package theo trạng thái (Pending / Assigned / Delivered / Failed)
+
+Mỗi package có các trường tối thiểu:
+
+ReceiverName, Phone, Address, Description/DeliveryNote
+
+Status (Pending/Assigned/Delivered/Failed)
+
+CreatedBy (ManagerId)
+
+AssignedTo (CourierId) (nếu đã gán)
+
+GeoLocation (lat/lng) sau khi geocoding
+
+4) Area-based Auto Assignment (Tự chọn/gán package theo khu vực)
+
+Backend hỗ trợ việc Courier tự động nhận danh sách package theo khu vực thay vì chọn thủ công:
+
+Courier có thể có thông tin Area/Zone (ví dụ: Vancouver Downtown, Burnaby…)
+
+Khi Courier mở app, backend trả về:
+
+“Các package phù hợp khu vực của courier”
+
+Ưu tiên package chưa giao (Pending) hoặc đang Assigned cho courier đó
+
+Logic gợi ý (có thể triển khai theo level):
+
+Level 1: match theo area (string/zone)
+
+Level 2: match theo tọa độ (lat/lng) nằm trong vùng courier phụ trách (polygon/geofence)
+
+5) Delivery Status Tracking (Cập nhật trạng thái giao hàng)
+
+Courier có quyền cập nhật trạng thái package:
+
+Delivered / Failed (như trong wireframe)
+
+Backend ghi nhận thêm:
+
+Thời gian cập nhật (DeliveredAt/FailedAt)
+
+(Optional) lý do failed, ghi chú, ảnh bằng chứng
+
+Manager có thể xem dashboard/list theo trạng thái để theo dõi tiến độ.
+
+6) Address Geocoding Support (Chuẩn hóa địa chỉ)
+
+Khi Manager tạo package với địa chỉ, backend có thể:
+
+Gọi Google Geocoding API để convert Address → lat/lng
+
+Lưu lat/lng vào package giúp:
+
+Hiển thị map chính xác
+
+Tối ưu route nhanh hơn
+
+Lọc theo khu vực dễ hơn
+
+Nếu geocoding fail, backend trả lỗi rõ ràng để client yêu cầu sửa địa chỉ.
+
+7) Route Optimization Support (Tính tuyến đường ngắn nhất)
+
+Backend cung cấp endpoint để Courier tạo route:
+
+Input: danh sách các điểm giao (lat/lng hoặc address)
+
+Backend gọi:
+
+Google Directions API / Route Optimization API
+
+Output trả về:
+
+Thứ tự điểm tối ưu (optimized stops order)
+
+Tổng thời gian / khoảng cách ước tính
+
+Polyline/route data để client vẽ lên map
+
+8) Sync Across Devices (Đồng bộ đa thiết bị)
+
+Vì app có offline storage bằng Room ở Android, backend đóng vai trò “nguồn dữ liệu trung tâm” để đồng bộ:
+
+Khi có mạng:
+
+Android fetch packages/status mới từ backend
+
+Android push status updates lên backend
+
+Backend đảm bảo:
+
+Dữ liệu nhất quán (không mất trạng thái)
+
+Có cơ chế xử lý xung đột đơn giản (ví dụ: lastUpdatedAt, version)
+
+9) Data Storage (MongoDB)
+
+Backend dùng MongoDB để lưu:
+
+Users (Manager/Courier)
+
+Packages
+
+Delivery History / Status logs (nếu cần lịch sử)
+
+(Optional) Areas/Zones configuration
+
+MongoDB phù hợp vì:
+
+Schema linh hoạt
+
+Dễ lưu lịch sử và log hoạt động
+
+Scale tốt khi số lượng package tăng
+
+10) Logging & Validation (Ổn định hệ thống)
+
+Backend có các lớp bảo vệ chất lượng:
+
+Validate request (thiếu field, sai format, password yếu…)
+
+Chuẩn hóa error response để client xử lý dễ
+
+Logging (ghi log lỗi API, lỗi gọi Google API)
+
+(Optional) Rate limit / chống spam login
